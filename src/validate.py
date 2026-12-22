@@ -11,7 +11,6 @@ class CricketMatch(BaseModel):
     match_date: str | None = None
     status: str | None = None
 
-
     home_team: str = Field(min_length=1)
     away_team: str = Field(min_length=1)
 
