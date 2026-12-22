@@ -34,8 +34,7 @@ def main():
 
     # Step 5: Load previously extracted player scorecards
     with open(
-        raw_folder / "player_scorecards.json", "r", encoding="utf-8"
-    ) as file:
+        raw_folder / "player_scorecards.json", "r", encoding="utf-8") as file:
         scorecards = json.load(file)
 
     print(f"Scorecards loaded: {len(scorecards)}")

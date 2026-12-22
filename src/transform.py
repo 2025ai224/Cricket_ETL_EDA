@@ -12,12 +12,14 @@ def find_winner(home_name, away_name, home_innings, away_innings):
     """
     if not home_innings or not away_innings:
         return None
-
+    #we used only if here but did not else bkz if we use else means one team should score more then Tie condition cannot be handeled
     if home_innings[0] > away_innings[0]:
         return home_name
     if away_innings[0] > home_innings[0]:
         return away_name
-
+    
+    # • len() counts the number Of items.
+    # > 1 checks whether a second innings-score entry exists.
     # Main innings tied: look at the super over, if one was played
     if len(home_innings) > 1 and len(away_innings) > 1:
         if home_innings[1] > away_innings[1]:
@@ -81,7 +83,7 @@ def transform_matches(matches):
     # Remove repeated matches and extra spaces in team names
     matches_df = matches_df.drop_duplicates(subset="match_id")
     for column in ["home_team", "away_team", "winner"]:
-        matches_df[column] = matches_df[column].str.strip()
+        matches_df[column] = matches_df[column].str.strip()                                          
 
     # Oldest match first (match_id breaks ties, so every run gives the same order)
     matches_df = matches_df.sort_values(["match_date", "match_id"])

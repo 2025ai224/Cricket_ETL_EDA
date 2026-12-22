@@ -1,18 +1,14 @@
 
-import os
 import json
+import time
 import requests
 from pathlib import Path
-from dotenv import load_dotenv
 
-from src.extract import extract_matches
+from src.extract import extract_matches, settings
 
 
 # Find the project folder
 project_folder = Path(__file__).resolve().parent.parent
-
-# Load the API key
-load_dotenv(project_folder / ".env")
 
 # API address and raw data folder
 api_url = "https://api.bigballsdata.com"
@@ -24,10 +20,8 @@ def extract_player_scorecards(matches):
     Fetch and save the scorecard for each match.
     """
 
-    api_key = os.getenv("BBS_API_KEY")
-
-    if not api_key:
-        raise ValueError("API key is missing. Check your .env file.")
+    # Use the shared API key settings
+    api_key = settings.BBS_API_KEY
 
     headers = {
         "Authorization": f"Bearer {api_key}"
@@ -35,39 +29,51 @@ def extract_player_scorecards(matches):
 
     all_scorecards = []
 
-    # Request a scorecard for each match
+    # Request scorecard for each match
     for match in matches:
+
         match_id = match["id"]
 
         url = f"{api_url}/v1/cricket/matches/{match_id}/scorecard"
 
-        response = requests.get(
-            url,
-            headers=headers,
-            timeout=30
-        )
+        # Try each scorecard request maximum 3 times
+        for attempt in range(3):
 
-        # Stop if the API request failed
-        response.raise_for_status()
+            response = requests.get(
+                url,
+                headers=headers,
+                timeout=30
+            )
+
+            # Retry temporary errors
+            if response.status_code in [429, 500, 502, 503, 504]:
+
+                if attempt < 2:
+                    print(f"Request failed for {match_id}. Retrying...")
+                    time.sleep(2)
+                    continue
+
+            response.raise_for_status()
+            break
 
         result = response.json()
 
-        # Get the scorecard data
+        # Get scorecard data
         scorecard = result.get("data")
 
         if not scorecard:
             print(f"No scorecard data returned for match: {match_id}")
             continue
 
-        # Keep the match ID with the complete scorecard
+        # Keep the match ID with the scorecard
         all_scorecards.append(scorecard)
 
         print(f"Scorecard extracted: {match_id}")
 
-    # Create the raw folder if needed
+    # Create raw folder if needed
     raw_folder.mkdir(parents=True, exist_ok=True)
 
-    # Save the original scorecard data
+    # Save raw scorecard data
     file_path = raw_folder / "player_scorecards.json"
 
     with open(file_path, "w", encoding="utf-8") as file:
@@ -80,7 +86,8 @@ def extract_player_scorecards(matches):
 
 
 if __name__ == "__main__":
-    # Get the matches already supported by our pipeline
+
+    # Extract matches
     matches = extract_matches()
 
     # Extract their player scorecards
