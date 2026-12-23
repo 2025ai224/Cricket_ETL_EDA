@@ -22,7 +22,7 @@ st.set_page_config(
     page_title="PSL Cricket Analytics",
     page_icon="🏏",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 # Paths are built from this file's location, so the app works from any terminal folder
@@ -37,45 +37,20 @@ CSS_FILE = SRC_FOLDER / "style.css"                    # style.css sits next to 
 _VERSION = tuple(int(part) for part in re.findall(r"\d+", st.__version__)[:2])
 FULL_WIDTH = {"width": "stretch"} if _VERSION >= (1, 50) else {"use_container_width": True}
 
-# Colour themes. Each one fills the CSS variables used in src/style.css.
-THEMES = {
-    "Stadium Green": {
-        "pitch": "#0d3b2e", "pitch-deep": "#06231a", "turf": "#138a5c",
-        "floodlight": "#f2b632", "accent-2": "#d9931a", "floodlight-soft": "#fff5d9",
-        "accent-border": "#f0d58a", "accent-ink": "#6b4a00",
-        "chalk": "#f5f8f4", "ink": "#102620", "muted": "#5d7268", "line": "#e1eae5",
-        "on-dark": "#e8f4ee", "on-dark-soft": "#cfe6da", "on-dark-muted": "#a9cbbb",
-    },
-    "Night Match": {
-        "pitch": "#13254f", "pitch-deep": "#0a1530", "turf": "#2563eb",
-        "floodlight": "#22d3ee", "accent-2": "#0ea5e9", "floodlight-soft": "#e0f7fd",
-        "accent-border": "#a5e8f5", "accent-ink": "#075e72",
-        "chalk": "#f3f6fb", "ink": "#0f1a33", "muted": "#5b6785", "line": "#e1e7f2",
-        "on-dark": "#e6edff", "on-dark-soft": "#c7d4f5", "on-dark-muted": "#95a6cf",
-    },
-    "Royal Gold": {
-        "pitch": "#34184f", "pitch-deep": "#1d0b2e", "turf": "#7c3aed",
-        "floodlight": "#f5c542", "accent-2": "#e09b1a", "floodlight-soft": "#fff6dc",
-        "accent-border": "#f1d98c", "accent-ink": "#6b4a00",
-        "chalk": "#f7f5fa", "ink": "#1e1330", "muted": "#6c6080", "line": "#e9e3f1",
-        "on-dark": "#f1eafc", "on-dark-soft": "#d9cdee", "on-dark-muted": "#ab9cc6",
-    },
-    "Sunset Blaze": {
-        "pitch": "#4a1020", "pitch-deep": "#2a0812", "turf": "#e11d48",
-        "floodlight": "#fb923c", "accent-2": "#ea580c", "floodlight-soft": "#fff1e6",
-        "accent-border": "#fdc9a2", "accent-ink": "#7c2d12",
-        "chalk": "#faf6f4", "ink": "#2a1216", "muted": "#7a5f63", "line": "#efe4e2",
-        "on-dark": "#fdebee", "on-dark-soft": "#f2cdd3", "on-dark-muted": "#c99aa3",
-    },
+# Group members and registration numbers
+STUDENTS = {
+    "Abdullah Abuzar": "2025-AI-224",
+    "Muhammad Abdullah": "2025-AI-210",
+    "Muhammed Hamza": "2025-AI-231",
+    "Talha Irshad": "2025-AI-229",
 }
 
-# Chart colours (updated when the user picks a theme in the sidebar)
-PITCH = "#0d3b2e"
-TURF = "#138a5c"
-FLOODLIGHT = "#f2b632"
-INK = "#102620"
-MUTED = "#5d7268"
-GRID = "#e6eee9"
+# Chart colours. The page colours are at the top of src/style.css.
+TURF = "#e2495c"          # cricket ball red
+FLOODLIGHT = "#f0d3a0"    # bat willow
+INK = "#f7ebe4"
+MUTED = "#bd9f9c"
+GRID = "#3d2229"
 
 # Used only when player names can't tell us which side batted in an innings
 HOME_BATTING_INNINGS_FALLBACK = 1
@@ -164,6 +139,15 @@ def is_light(hex_colour):
     hex_colour = hex_colour.lstrip("#")
     r, g, b = (int(hex_colour[i:i + 2], 16) for i in (0, 2, 4))
     return (0.299 * r + 0.587 * g + 0.114 * b) > 170
+
+
+def visible(hex_colour):
+    """Mix a very dark team colour with white, so it can be seen on the dark page."""
+    hex_colour = hex_colour.lstrip("#")
+    r, g, b = (int(hex_colour[i:i + 2], 16) for i in (0, 2, 4))
+    if (0.299 * r + 0.587 * g + 0.114 * b) > 95:
+        return "#" + hex_colour
+    return "#" + "".join(f"{int(c + (255 - c) * 0.38):02x}" for c in (r, g, b))
 
 
 @lru_cache(maxsize=None)
@@ -593,7 +577,7 @@ def match_card(row):
         result = "No result"
 
     return (
-        f'<div class="match-card" style="--home:{get_brand(home)["primary"]};--away:{get_brand(away)["primary"]}">'
+        f'<div class="match-card" style="--home:{visible(get_brand(home)["primary"])};--away:{visible(get_brand(away)["primary"])}">'
         f'<div class="mc-date">{format_date(row["match_date"], "%a %d %b %Y")}</div>'
         f'<div class="mc-row {home_state}">{logo_img(home, 34)}'
         f'<span class="mc-team">{esc(home)}</span>'
@@ -641,7 +625,7 @@ def podium(entries):
     cards = []
     for rank, entry in enumerate(entries):
         team = valid_team(entry["team"])
-        colour = get_brand(team)["primary"] if team else TURF
+        colour = visible(get_brand(team)["primary"]) if team else TURF
         cards.append(
             f'<div class="podium-card rank-{rank + 1}" style="--accent:{colour}">'
             f'<div class="podium-rank">{medals[rank]}</div>'
@@ -682,7 +666,7 @@ def bar_chart(data, label, value, colours=None, default_colour=None, height=320)
         text=alt.Text(f"{value}:Q", format=",.0f"), color=alt.value(INK)
     )
     chart = (
-        (bars + labels).properties(height=height, padding={"left": 14, "right": 14, "top": 6, "bottom": 6})
+        (bars + labels).properties(height=height, background="transparent", padding={"left": 14, "right": 14, "top": 6, "bottom": 6})
         .configure_view(strokeWidth=0)
         .configure_axis(domain=False, labelFont="Barlow", titleFont="Barlow")
     )
@@ -705,14 +689,96 @@ def scatter_chart(data, x, y, size, label, x_title, y_title, colours, height=360
         tooltip=[label, alt.Tooltip(f"{x}:Q", format=",.0f"),
                  alt.Tooltip(f"{y}:Q", format=".2f"), alt.Tooltip(f"{size}:Q", format=",.0f")],
     )
-    chart = points.properties(height=height, padding={"left": 14, "right": 14, "top": 6, "bottom": 6}).configure_view(strokeWidth=0).configure_axis(
+    chart = points.properties(height=height, background="transparent", padding={"left": 14, "right": 14, "top": 6, "bottom": 6}).configure_view(strokeWidth=0).configure_axis(
         domain=False, labelFont="Barlow", titleFont="Barlow", titleColor=MUTED
     )
     st.altair_chart(chart, **FULL_WIDTH)
 
 
 # ============================================================
-# 6. SEASON FILTER
+# 6. WELCOME PAGE AND TOP MENU
+# ============================================================
+
+MENU = ["Home", "Overview", "Teams", "Matches", "Players", "About"]
+
+# session_state remembers the student and the page after every click
+state = st.session_state
+
+if "student" not in state:
+    state.student = None
+    state.menu = "Home"
+
+
+def open_menu(name):
+    state.menu = name
+
+
+def choose_student(name):
+    state.student = name
+    state.menu = "Home"
+
+
+def show_welcome():
+    names = "".join(f"<span>{name}</span>" for name in STUDENTS)
+    typing = f"> loading {len(matches)} matches, ball by ball..."
+
+    # Small floating dots: left %, top px, size px, colour
+    dots = [
+        (4, 215, 6, "#c8344a"), (22, 190, 7, "#a9824d"), (35, 240, 9, "#c8344a"),
+        (64, 285, 8, "#f0d3a0"), (73, 262, 11, "#c8344a"), (81, 90, 7, "#7d3644"),
+        (92, 135, 9, "#a9824d"), (97, 430, 6, "#f0d3a0"), (8, 520, 8, "#7d3644"),
+    ]
+    dots_html = "".join(
+        f'<div class="float-dot" style="left:{x}%;top:{y}px;width:{size}px;height:{size}px;'
+        f'background:{colour};animation-delay:-{y / 60:.1f}s"></div>'
+        for x, y, size, colour in dots
+    )
+
+    show_html(
+        f'<div class="welcome">{dots_html}'
+        '<div class="logo"><div class="ring outer"></div><div class="ring inner"></div>'
+        '<div class="logo-ball"><span>PSL</span></div></div>'
+        '<div class="chip">ETL + EDA PROJECT</div>'
+        '<div class="welcome-to">Welcome to</div>'
+        '<div class="big-name">PSL <span>Analytics</span></div>'
+        '<div class="tagline">Pakistan Super League Cricket Dashboard</div>'
+        f'<div class="typing" style="--letters:{len(typing)}">{esc(typing)}</div>'
+        f'<div class="names">{names}</div></div>'
+    )
+
+    _, middle, _ = st.columns([1, 1.3, 1])
+    with middle:
+        name = st.selectbox("Who is giving the viva today?", list(STUDENTS),
+                            index=None, placeholder="Choose your name")
+        st.button("Start", type="primary", disabled=name is None,
+                  on_click=choose_student, args=[name], **FULL_WIDTH)
+
+
+def show_top_bar():
+    with st.container(key="nav"):
+        columns = st.columns([3.6, 0.9, 1.1, 0.95, 1.05, 1, 0.9], vertical_alignment="center")
+        columns[0].html('<div class="brand"><i></i><b>PSL Analytics</b>'
+                        '<small>Cricket Dashboard</small></div>')
+        for column, name in zip(columns[1:], MENU):
+            column.button(name, type="primary" if name == state.menu else "secondary",
+                          on_click=open_menu, args=[name], **FULL_WIDTH)
+
+    left, right = st.columns([3.2, 1], vertical_alignment="center")
+    left.html('<div class="viva"><i></i><em>VIVA IN PROGRESS</em>'
+              f'<b>{state.student}</b><small>{STUDENTS[state.student]}</small></div>')
+    right.button("Switch student", type="primary", on_click=choose_student, args=[None], **FULL_WIDTH)
+    show_html('<div class="line"></div>')
+
+
+if state.student is None:
+    show_welcome()
+    st.stop()
+
+show_top_bar()
+
+
+# ============================================================
+# 7. PAGE AND SEASON FILTER
 # ============================================================
 
 if "season" not in matches.columns or matches["season"].isna().all():
@@ -728,39 +794,26 @@ def season_label(season):
     return "All seasons" if season == "All seasons" else f"PSL {season - 2015} ({season})"
 
 
-with st.sidebar:
-    show_html(
-        '<div class="side-brand"><div class="side-mark">PSL</div>'
-        '<div><div class="side-title">Cricket Analytics</div>'
-        '<div class="side-sub">Pakistan Super League</div></div></div>'
-    )
-    selected_season = st.selectbox(
+# Matches and Players each hold two pages, so they get a small switch
+page = {"Teams": "Team Profiles"}.get(state.menu, state.menu)
+selected_season = "All seasons"
+
+if state.menu not in ["Home", "About"]:
+    left, right = st.columns([3, 1], vertical_alignment="bottom")
+
+    two_pages = {
+        "Matches": ["Match Centre", "Match Scorecard"],
+        "Players": ["Batting Analysis", "Bowling Analysis"],
+    }
+    if state.menu in two_pages:
+        choices = two_pages[state.menu]
+        page = left.segmented_control("Show", choices, default=choices[0],
+                                      key=f"switch_{state.menu}") or choices[0]
+
+    selected_season = right.selectbox(
         "Season", ["All seasons"] + season_options,
         format_func=season_label, key="season_filter",
     )
-    selected_theme = st.selectbox("Colour theme", list(THEMES), key="colour_theme")
-
-
-def hex_to_rgb(hex_colour):
-    """'#f2b632' -> '242, 182, 50' (used inside CSS rgba())."""
-    hex_colour = hex_colour.lstrip("#")
-    return ", ".join(str(int(hex_colour[i:i + 2], 16)) for i in (0, 2, 4))
-
-
-# Send the chosen theme's colours to the CSS
-theme = THEMES[selected_theme]
-css_variables = "".join(f"--{name}: {colour};" for name, colour in theme.items())
-css_variables += (
-    f"--accent-rgb: {hex_to_rgb(theme['floodlight'])};"
-    f"--turf-rgb: {hex_to_rgb(theme['turf'])};"
-    f"--pitch-rgb: {hex_to_rgb(theme['pitch'])};"
-    f"--deep-rgb: {hex_to_rgb(theme['pitch-deep'])};"
-)
-show_html(f"<style>:root {{ {css_variables} }}</style>")
-
-# Use the same colours in the charts
-PITCH, TURF, FLOODLIGHT = theme["pitch"], theme["turf"], theme["floodlight"]
-INK, MUTED, GRID = theme["ink"], theme["muted"], theme["line"]
 
 if selected_season != "All seasons":
     matches = matches[matches["season"] == selected_season].copy()
@@ -772,7 +825,7 @@ PLAYER_TEAM = main_team_map(batting, bowling)
 
 
 # ============================================================
-# 7. TEAM SUMMARIES
+# 8. TEAM SUMMARIES
 # ============================================================
 
 teams = sorted(
@@ -833,103 +886,79 @@ total_sixes = batting["sixes"].fillna(0).sum()
 scores = pd.concat([matches["home_score"], matches["away_score"]]).dropna()
 avg_team_score = scores.mean() if not scores.empty else 0
 highest_score = scores.max() if not scores.empty else 0
-TEAM_COLOURS_MAP = {team: get_brand(team)["primary"] for team in teams}
-PLAYER_COLOURS = {player: get_brand(team)["primary"] for player, team in PLAYER_TEAM.items()}
+TEAM_COLOURS_MAP = {team: visible(get_brand(team)["primary"]) for team in teams}
+PLAYER_COLOURS = {player: visible(get_brand(team)["primary"]) for player, team in PLAYER_TEAM.items()}
 
 
 # ============================================================
-# 8. SIDEBAR
+# 9. HOME
 # ============================================================
 
-PAGES = {
-    "Overview": "🏟️",
-    "Team Profiles": "🛡️",
-    "Match Centre": "📅",
-    "Match Scorecard": "📋",
-    "Batting Analysis": "🏏",
-    "Bowling Analysis": "🎯",
-}
-
-with st.sidebar:
-    page = st.radio(
-        "Navigate",
-        list(PAGES),
-        format_func=lambda name: f"{PAGES[name]}   {name}",
-        key="main_navigation",
-        label_visibility="collapsed",
+if page == "Home":
+    hero_crests = "".join(
+        f'<div class="hero-crest" style="animation-delay:{i * 0.07:.2f}s">{logo_img(team, 58)}'
+        f'<span>{esc(get_brand(team)["short"])}</span></div>'
+        for i, team in enumerate(teams[:8])
     )
-    if teams:
-        crests = "".join(
-            f'<div class="side-crest" title="{esc(team)}">{logo_img(team, 34)}</div>'
-            for team in teams
-        )
-        show_html(f'<div class="side-label">Teams</div><div class="side-crests">{crests}</div>')
-    show_html(
-        f'<div class="side-status"><div><b>{total_matches:,}</b> matches</div>'
-        f'<div><b>{total_teams}</b> teams</div>'
-        f'<div><b>{batting["player_key"].nunique():,}</b> batters</div>'
-        f'<div><b>{bowling["player_key"].nunique():,}</b> bowlers</div></div>'
-        '<div class="side-foot">Built on the Cricket ETL + EDA pipeline</div>'
+    latest = matches.dropna(subset=["match_date"]).sort_values("match_date").tail(1)
+    season_text = (
+        f'Updated to {format_date(latest["match_date"].iloc[0])}' if not latest.empty else "No matches yet"
     )
 
+    # Stadium stands, flashing crowd, floodlight beams, a cricket ball and a bat (decoration only)
+    hero_effects = (
+        '<div class="hero-fx" aria-hidden="true">'
+        '<span class="stadium"></span><span class="crowd"></span>'
+        '<span class="beam beam-1"></span><span class="beam beam-2"></span>'
+        '<span class="ball"></span><span class="bat"></span></div>'
+    )
 
-# ============================================================
-# 9. HERO
-# ============================================================
-
-hero_crests = "".join(
-    f'<div class="hero-crest" style="animation-delay:{i * 0.07:.2f}s">{logo_img(team, 58)}'
-    f'<span>{esc(get_brand(team)["short"])}</span></div>'
-    for i, team in enumerate(teams[:8])
-)
-latest = matches.dropna(subset=["match_date"]).sort_values("match_date").tail(1)
-season_text = (
-    f'Updated to {format_date(latest["match_date"].iloc[0])}' if not latest.empty else "No matches yet"
-)
-if selected_season != "All seasons":
-    season_text = f"{season_label(selected_season)} · {season_text}"
-
-# Stadium stands, flashing crowd, floodlight beams, a cricket ball and a bat (decoration only)
-hero_effects = (
-    '<div class="hero-fx" aria-hidden="true">'
-    '<span class="stadium"></span><span class="crowd"></span>'
-    '<span class="beam beam-1"></span><span class="beam beam-2"></span>'
-    '<span class="ball"></span><span class="bat"></span></div>'
-)
-
-show_html(
-    f'<div class="hero">{hero_effects}<div class="hero-text">'
-    f'<div class="hero-kicker"><span class="live-dot"></span>{season_text}</div>'
-    '<h1>PSL Cricket Analytics</h1>'
-    '<p>Results, scorecards and player numbers from every match in your dataset.</p>'
-    '<div class="hero-scoreline">'
-    f'<div><b>{rolling_number(f"{total_matches:,}")}</b><span>Matches</span></div>'
-    f'<div><b>{rolling_number(f"{total_runs:,.0f}")}</b><span>Runs</span></div>'
-    f'<div><b>{rolling_number(f"{total_wickets:,.0f}")}</b><span>Wickets</span></div>'
-    f'<div><b>{rolling_number(f"{total_sixes:,.0f}")}</b><span>Sixes</span></div>'
-    '</div></div>'
-    f'<div class="hero-crests">{hero_crests}</div></div>'
-)
-
-# Scrolling results ticker, like a TV score bar
-recent_for_ticker = matches.sort_values("match_date", ascending=False).head(12)
-if not recent_for_ticker.empty:
-    ticker_items = ""
-    for _, row in recent_for_ticker.iterrows():
-        home, away, winner = row["home_team"], row["away_team"], row["winner"]
-        result = f"{esc(get_brand(winner)['short'])} won" if winner in (home, away) else "No result"
-        ticker_items += (
-            f'<span class="tick">{logo_img(home, 22)}<b>{esc(get_brand(home)["short"])}</b> '
-            f'{format_score(row["home_score"])}<i>v</i>{format_score(row["away_score"])} '
-            f'<b>{esc(get_brand(away)["short"])}</b>{logo_img(away, 22)}'
-            f'<em>{result}</em></span>'
-        )
-    # The items are repeated twice so the scroll loops without a gap
-    seconds = max(20, len(recent_for_ticker) * 4)
     show_html(
-        '<div class="ticker"><div class="ticker-label"><span class="live-dot"></span>Latest</div>'
-        f'<div class="ticker-window"><div class="ticker-track" style="animation-duration:{seconds}s">'
-        f'{ticker_items}{ticker_items}</div></div></div>'
+        f'<div class="hero">{hero_effects}<div class="hero-text">'
+        '<div class="chip">BY BYTEBUDDIES</div>'
+        f'<div class="hero-kicker"><span class="live-dot"></span>{season_text}</div>'
+        '<h1>PSL Cricket Analytics</h1>'
+        '<p>Results, scorecards and player numbers from every match in your dataset.</p>'
+        '<div class="hero-scoreline">'
+        f'<div><b>{rolling_number(f"{total_matches:,}")}</b><span>Matches</span></div>'
+        f'<div><b>{rolling_number(f"{total_runs:,.0f}")}</b><span>Runs</span></div>'
+        f'<div><b>{rolling_number(f"{total_wickets:,.0f}")}</b><span>Wickets</span></div>'
+        f'<div><b>{rolling_number(f"{total_sixes:,.0f}")}</b><span>Sixes</span></div>'
+        '</div></div>'
+        f'<div class="hero-crests">{hero_crests}</div></div>'
+    )
+
+    # Scrolling results ticker, like a TV score bar
+    recent_for_ticker = matches.sort_values("match_date", ascending=False).head(12)
+    if not recent_for_ticker.empty:
+        ticker_items = ""
+        for _, row in recent_for_ticker.iterrows():
+            home, away, winner = row["home_team"], row["away_team"], row["winner"]
+            result = f"{esc(get_brand(winner)['short'])} won" if winner in (home, away) else "No result"
+            ticker_items += (
+                f'<span class="tick">{logo_img(home, 22)}<b>{esc(get_brand(home)["short"])}</b> '
+                f'{format_score(row["home_score"])}<i>v</i>{format_score(row["away_score"])} '
+                f'<b>{esc(get_brand(away)["short"])}</b>{logo_img(away, 22)}'
+                f'<em>{result}</em></span>'
+            )
+        # The items are repeated twice so the scroll loops without a gap
+        seconds = max(20, len(recent_for_ticker) * 4)
+        show_html(
+            '<div class="ticker"><div class="ticker-label"><span class="live-dot"></span>Latest</div>'
+            f'<div class="ticker-window"><div class="ticker-track" style="animation-duration:{seconds}s">'
+            f'{ticker_items}{ticker_items}</div></div></div>'
+        )
+
+    show_html(
+        '<div class="cards">'
+        f'<div class="card"><em>DATASET</em><b>{total_matches:,}</b>'
+        f'<span>Matches from {min(season_options)} to {max(season_options)}</span></div>'
+        f'<div class="card"><em>BATTING</em><b>{len(batting):,}</b>'
+        f'<span>Records of {batting["player_key"].nunique():,} batters</span></div>'
+        f'<div class="card"><em>BOWLING</em><b>{len(bowling):,}</b>'
+        f'<span>Records of {bowling["player_key"].nunique():,} bowlers</span></div>'
+        '<div class="card"><em>VALIDATION</em><b>Pydantic</b>'
+        '<span>Checks every record before it is saved</span></div></div>'
     )
 
 
@@ -937,7 +966,7 @@ if not recent_for_ticker.empty:
 # 10. OVERVIEW
 # ============================================================
 
-if page == "Overview":
+elif page == "Overview":
     # Unique players are counted by distinct player ID (name only if the ID is missing).
     # Batters and bowlers are counted separately and never added together.
     unique_batters = batting["player_key"].nunique()
@@ -949,7 +978,7 @@ if page == "Overview":
         completed_matches = "—"
         completed_note = "no status column"
 
-    # Total matches is already shown in the banner at the top of every page
+    # Total matches is already shown on the Home page
     stat_strip([
         ("Unique batters", f"{unique_batters:,}", "distinct player IDs"),
         ("Unique bowlers", f"{unique_bowlers:,}", "distinct player IDs"),
@@ -999,7 +1028,7 @@ if page == "Overview":
         for _, row in standings.iterrows():
             # The ring around the right side shows the win percentage
             tiles += (
-                f'<div class="team-tile" style="--team:{get_brand(row["Team"])["primary"]}">'
+                f'<div class="team-tile" style="--team:{visible(get_brand(row["Team"])["primary"])}">'
                 f'{logo_img(row["Team"], 52)}<div class="tile-body">'
                 f'<div class="tile-name">{esc(row["Team"])}</div>'
                 f'<div class="tile-record">{row["W"]} won · {row["L"]} lost</div>'
@@ -1037,7 +1066,7 @@ if page == "Overview":
         bar_chart(bowler_totals.head(10), "Bowler", "Wickets", PLAYER_COLOURS, height=360)
 
     if selected_season == "All seasons" and len(season_options) > 1:
-        section_title("Season by season", "Pick a season in the sidebar to see it on its own.")
+        section_title("Season by season", "Pick a season at the top to see it on its own.")
         season_rows = []
         for season in season_options:
             season_matches = all_matches[all_matches["season"] == season]
@@ -1101,7 +1130,7 @@ elif page == "Team Profiles":
             .sort_values(ascending=False).head(6).reset_index()
             .rename(columns={"player_name": "Batter", "runs": "Runs"})
         )
-        bar_chart(team_batters, "Batter", "Runs", default_colour=brand["primary"], height=260)
+        bar_chart(team_batters, "Batter", "Runs", default_colour=visible(brand["primary"]), height=260)
     with right:
         section_title("Top bowlers")
         team_bowlers = (
@@ -1109,8 +1138,7 @@ elif page == "Team Profiles":
             .sort_values(ascending=False).head(6).reset_index()
             .rename(columns={"player_name": "Bowler", "wickets": "Wickets"})
         )
-        bar_chart(team_bowlers, "Bowler", "Wickets", default_colour=brand["secondary"]
-                  if not is_light(brand["secondary"]) else shade(brand["primary"], 0.75), height=260)
+        bar_chart(team_bowlers, "Bowler", "Wickets", default_colour=visible(brand["secondary"]), height=260)
 
     section_title("Head to head", f"{esc(team)}'s record against each opponent.")
     head_to_head = (
@@ -1169,7 +1197,7 @@ elif page == "Match Centre":
             st.session_state["mc_dates"] = (first_day, last_day)
 
     # Start values (only the first time) and repair values that no longer fit,
-    # for example after picking another season in the sidebar
+    # for example after picking another season
     if "match_search" not in st.session_state:
         st.session_state["match_search"] = ""
     keep_valid_choice("mc_home", team_options, "All teams")
@@ -1664,7 +1692,62 @@ elif page == "Bowling Analysis":
 
 
 # ============================================================
-# 16. FOOTER
+# 16. ABOUT
+# ============================================================
+
+elif page == "About":
+    section_title("What this project does")
+    st.write("It collects Pakistan Super League data from an API, cleans and checks it, "
+             "saves it, and then shows what the numbers say.")
+
+    section_title("How the pipeline works", "Extract, transform and validate, then load.")
+    st.dataframe(pd.DataFrame({
+        "Step": ["Extract", "Extract", "Transform", "Transform", "Validate", "Load", "Explore"],
+        "What happens": [
+            "Get every finished match from the API",
+            "Get the scorecard of each match",
+            "Flatten and clean the match data",
+            "Split scorecards into batting and bowling",
+            "Check every record and reject bad ones",
+            "Save to CSV files and an SQLite database",
+            "Answer questions with tables and charts",
+        ],
+        "File": [
+            "src/extract.py", "src/player_extract.py", "src/transform.py",
+            "src/player_transform.py", "src/validate.py", "src/load.py",
+            "notebooks/cricket_eda.ipynb",
+        ],
+    }), **FULL_WIDTH, hide_index=True)
+
+    section_title("Saved data", "The files this dashboard reads.")
+    file_rows = []
+    for file_name, table in tables.items():
+        size = (DATA_FOLDER / file_name).stat().st_size / 1024
+        file_rows.append({
+            "File": f"data/processed/{file_name}",
+            "Rows": f"{len(table):,}",
+            "Columns": len(read_csv_file(str(DATA_FOLDER / file_name),
+                                         (DATA_FOLDER / file_name).stat().st_mtime).columns),
+            "Size": f"{size:,.0f} KB",
+        })
+    st.dataframe(pd.DataFrame(file_rows), **FULL_WIDTH, hide_index=True)
+
+    section_title("Good to know about the data")
+    st.markdown(
+        "- **Winner** comes from the innings scores. A super over decides a tied match.\n"
+        "- An empty **dismissal** means the batter was not out.\n"
+        "- Players are counted by **player ID**, because two players can share a name.\n"
+        "- **3.4 overs** means 3 overs and 4 balls, so 22 balls."
+    )
+
+    section_title("Group members")
+    st.dataframe(pd.DataFrame({
+        "Name": list(STUDENTS), "Registration number": list(STUDENTS.values()),
+    }), **FULL_WIDTH, hide_index=True)
+
+
+# ============================================================
+# 17. FOOTER
 # ============================================================
 
 show_html('<div class="small-footer">PSL Cricket Analytics · ETL + EDA academic project</div>')
