@@ -1,8 +1,6 @@
-
 # API extraction
 requests
 pydantic-settings>=2
-python-dotenv
 
 # Transformation, validation and loading
 pandas

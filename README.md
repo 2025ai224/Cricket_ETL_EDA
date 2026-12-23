@@ -8,7 +8,7 @@ An ETL pipeline and data analysis project using **Pakistan Super League (PSL)** 
 
 **Why this dataset:** PSL cricket data has clear numbers (runs, wickets, balls, overs) and clear results (who won), so it is well suited to analysing team performance, match outcomes and player contributions.
 
-**Where the data is loaded:** Raw API responses are saved as JSON (`data/raw/`). Cleaned and validated data is loaded into CSV files, which are easy to inspect, and an SQLite database (`cricket.db`), which gives structured storage that can be queried with SQL.
+**Where the data is loaded:** Raw API responses are saved as JSON (`data/raw/`). Cleaned and validated data is saved as CSV files (`data/processed/`), which are easy to open and check.
 
 **Planned EDA:** data quality (missing values, duplicates, checking strike rate and economy), team wins and win %, team scores across seasons, top run scorers, strike rates, fours and sixes, dismissal types, leading wicket-takers and bowling economy.
 ## Results
@@ -20,6 +20,14 @@ An ETL pipeline and data analysis project using **Pakistan Super League (PSL)** 
 | Batting records | 5,666 (422 unique batters) |
 | Bowling records | 4,200 (300 unique bowlers) |
 
+## Rows in and out
+
+| Data | From the API | Duplicates | Rejected by Pydantic | Saved |
+|---|---|---|---|---|
+| Matches | 357 | 0 | 0 | 357 |
+| Batting | 5,666 | 0 | 0 | 5,666 |
+| Bowling | 4,200 | 0 | 0 | 4,200 |
+
 ## Project structure
 
 ```
@@ -30,13 +38,14 @@ Cricket_ETL_EDA/
 │   ├── transform.py          T: flatten + clean match data         (pandas)
 │   ├── player_transform.py   T: split scorecards into batting/bowling
 │   ├── validate.py           T: check every record                 (pydantic)
-│   ├── load.py               L: save to CSV and SQLite             (pandas, sqlite3)
+│   ├── load.py               L: save to CSV                        (pandas)
+│   ├── show_rejected.py      shows how bad records are rejected
 │   ├── main.py               runs transform → validate → load
 │   ├── app.py                Streamlit dashboard                   (streamlit, altair)
 │   └── style.css             dashboard design
 ├── data/
 │   ├── raw/                  API responses saved as JSON
-│   └── processed/            matches.csv, batting.csv, bowling.csv, cricket.db
+│   └── processed/            matches.csv, batting.csv, bowling.csv
 ├── notebooks/
 │   └── cricket_eda.ipynb     exploratory data analysis             (pandas, matplotlib)
 ├── assets/psl_hero.jpg       dashboard banner image
@@ -48,13 +57,16 @@ Cricket_ETL_EDA/
 ```bash
 pip install -r requirements.txt
 
-# 1. Extract (needs an API key in a .env file:  BBS_API_KEY=your_key)
+# 1. Extract (copy .env.example to .env and write your API key in it)
 python -m src.player_extract      # downloads matches + scorecards into data/raw
 
 # 2. Transform, validate and load (no API needed)
-python -m src.main                # creates data/processed/*.csv and cricket.db
+python -m src.main                # creates data/processed/*.csv
 
-# 3. Dashboard
+# 3. See bad records being rejected
+python -m src.show_rejected
+
+# 4. Dashboard
 python -m streamlit run src/app.py
 ```
 

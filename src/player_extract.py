@@ -39,11 +39,22 @@ def extract_player_scorecards(matches):
         # Try each scorecard request maximum 3 times
         for attempt in range(3):
 
-            response = requests.get(
-                url,
-                headers=headers,
-                timeout=30
-            )
+            try:
+                response = requests.get(
+                    url,
+                    headers=headers,
+                    timeout=30
+                )
+
+            # Internet problem or slow API: wait and try again
+            except (requests.Timeout, requests.ConnectionError):
+
+                if attempt < 2:
+                    print("Connection problem. Retrying...")
+                    time.sleep(2)
+                    continue
+
+                raise
 
             # Retry temporary errors
             if response.status_code in [429, 500, 502, 503, 504]:

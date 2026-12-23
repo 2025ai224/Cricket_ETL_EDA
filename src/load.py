@@ -49,6 +49,9 @@ def load_player_performance(batting_records, bowling_records):
     batting_df = pd.DataFrame(batting_records)
     bowling_df = pd.DataFrame(bowling_records)
 
+    print(f"Batting rows before removing duplicates: {len(batting_df)}")
+    print(f"Bowling rows before removing duplicates: {len(bowling_df)}")
+
     # Remove duplicate batting records
     batting_df = batting_df.drop_duplicates(
         subset=["match_id", "innings_number", "player_id"]

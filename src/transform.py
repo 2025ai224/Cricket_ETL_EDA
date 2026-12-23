@@ -79,6 +79,7 @@ def transform_matches(matches):
 
     # Clean the records with Pandas
     matches_df = pd.DataFrame(transformed_matches)
+    rows_before = len(matches_df)
 
     # Remove repeated matches and extra spaces in team names
     matches_df = matches_df.drop_duplicates(subset="match_id")
@@ -90,5 +91,9 @@ def transform_matches(matches):
 
     # Pandas uses NaN for empty values; Pydantic expects None
     matches_df = matches_df.astype(object).where(matches_df.notna(), None)
+
+    print(f"Match rows before cleaning: {rows_before}")
+    print(f"Match rows after cleaning: {len(matches_df)}")
+    print(f"Matches without a winner (abandoned): {matches_df['winner'].isna().sum()}")
 
     return matches_df.to_dict("records")

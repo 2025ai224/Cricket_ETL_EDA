@@ -1709,7 +1709,7 @@ elif page == "About":
             "Flatten and clean the match data",
             "Split scorecards into batting and bowling",
             "Check every record and reject bad ones",
-            "Save to CSV files and an SQLite database",
+            "Remove duplicates and save to CSV files",
             "Answer questions with tables and charts",
         ],
         "File": [

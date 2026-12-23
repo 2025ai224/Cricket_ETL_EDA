@@ -52,7 +52,7 @@ class BowlingPerformance(BaseModel):
     overs: str = Field(min_length=1)
     maidens: int = Field(ge=0)
     runs: int = Field(ge=0)
-    wickets: int = Field(ge=0)
+    wickets: int = Field(ge=0, le=10)
     economy: float = Field(ge=0)
     wides: int = Field(ge=0)
     no_balls: int = Field(ge=0)
