@@ -1,0 +1,538 @@
+import json
+from pathlib import Path
+from textwrap import dedent
+
+import streamlit as st
+
+
+PROJECT_FOLDER = Path(__file__).resolve().parent.parent
+
+# One entry for each choice made in the code.
+# "code" is text from the file, used to find and show the real line.
+CHOICES = [
+    {
+        "part": "1. Extract from the API",
+        "used": "requests.get",
+        "other": "requests.post",
+        "file": "src/extract.py",
+        "code": "response = requests.get(",
+        "lines": 6,
+        "what": "`requests.get` asks the API for matches and scorecards.",
+        "why": "We only read data. GET is the request for reading.",
+        "option": "`requests.post`, which sends new data to a server.",
+        "why_not": "We do not create anything on the API, so POST would be the wrong request.",
+        "slide": "JSON, APIs and requests, slides 46 and 50",
+    },
+    {
+        "part": "1. Extract from the API",
+        "used": "params= dictionary",
+        "other": "a URL typed by hand",
+        "file": "src/extract.py",
+        "code": "parameters = {",
+        "lines": 7,
+        "what": "The query parameters are a dictionary passed with `params=`.",
+        "why": "requests builds the URL and handles special characters. The page number is easy to change in the loop.",
+        "option": "Writing `?sport=cricket&league=psl&page=1` in the URL text.",
+        "why_not": "It is easy to make a typing mistake, and harder to read and change.",
+        "slide": "JSON, APIs and requests, slide 48",
+    },
+    {
+        "part": "1. Extract from the API",
+        "used": "raise_for_status()",
+        "other": "r.ok",
+        "file": "src/extract.py",
+        "code": "response.raise_for_status()",
+        "lines": 2,
+        "what": "`raise_for_status()` turns a bad status code into an error.",
+        "why": "requests does not raise an error by itself on 404 or 500. This stops us from saving an error page as data.",
+        "option": "Checking `response.ok` with an if statement.",
+        "why_not": "`r.ok` only gives True or False. If we forget to act on it, the program continues with bad data.",
+        "slide": "JSON, APIs and requests, slide 52",
+    },
+    {
+        "part": "1. Extract from the API",
+        "used": "three tries with a wait",
+        "other": "stopping at the first error",
+        "file": "src/extract.py",
+        "code": "if response.status_code in [429",
+        "lines": 6,
+        "what": "For 429 and 500 to 504 the code waits 2 seconds and tries again, 3 tries in total.",
+        "why": "These errors are often temporary, so a second try can work.",
+        "option": "Stopping at the first error, or trying forever.",
+        "why_not": "Stopping would lose the whole run for a small problem. Trying forever could never end. Waiting longer after each try would be a good next step.",
+        "slide": "JSON, APIs and requests, slide 41",
+    },
+    {
+        "part": "1. Extract from the API",
+        "used": "timeout=30",
+        "other": "no timeout",
+        "file": "src/extract.py",
+        "code": "timeout=30",
+        "lines": 1,
+        "what": "Every request has a 30 second limit.",
+        "why": "A slow server cannot freeze the program.",
+        "option": "Leaving `timeout` out.",
+        "why_not": "requests would then wait without a limit.",
+        "slide": "JSON, APIs and requests, slide 52",
+    },
+    {
+        "part": "1. Extract from the API",
+        "used": "BaseSettings",
+        "other": "os.environ",
+        "file": "src/extract.py",
+        "code": "class Settings(BaseSettings)",
+        "lines": 7,
+        "what": "`BaseSettings` from pydantic-settings reads `BBS_API_KEY` from `.env`.",
+        "why": "It reads the file, checks that the key exists and gives a clear error if it is missing.",
+        "option": "`os.environ[\"BBS_API_KEY\"]`.",
+        "why_not": "os.environ does not read a `.env` file by itself, and every value stays an unchecked string.",
+        "slide": "Dataclasses and Pydantic, slide 24",
+    },
+    {
+        "part": "1. Extract from the API",
+        "used": "a key in the header",
+        "other": "a key in the code",
+        "file": "src/extract.py",
+        "code": "headers = {",
+        "lines": 3,
+        "what": "The key is sent as `Authorization: Bearer <key>`, and its value comes from `.env`.",
+        "why": "This is the way many real APIs expect the key, and the key stays out of the public repo.",
+        "option": "Writing the key in the code or in the URL.",
+        "why_not": "Anyone could copy it from GitHub, and a URL can be saved in logs.",
+        "slide": "JSON, APIs and requests, slide 53",
+    },
+    {
+        "part": "1. Extract from the API",
+        "used": "while True for pages",
+        "other": "a fixed number of pages",
+        "file": "src/extract.py",
+        "code": "while True:",
+        "lines": 9,
+        "what": "A `while True` loop asks for the next page until a page is not full.",
+        "why": "We do not know the number of pages before we start.",
+        "option": "`for page in range(1, 3)`.",
+        "why_not": "If new matches are added, a fixed number would miss them.",
+        "slide": "",
+    },
+    {
+        "part": "1. Extract from the API",
+        "used": "JSON for raw data",
+        "other": "CSV for raw data",
+        "file": "src/extract.py",
+        "code": "with open(file_path, \"w\"",
+        "lines": 2,
+        "what": "The API response is saved as JSON with `json.dump`.",
+        "why": "The response is nested: a match has teams inside it. JSON keeps that shape.",
+        "option": "Saving the raw data as CSV.",
+        "why_not": "CSV is a flat table, so nested parts would be lost or messy.",
+        "slide": "JSON, APIs and requests, slides 14 to 16",
+    },
+    {
+        "part": "2. Transform with pandas",
+        "used": "pandas",
+        "other": "plain Python loops",
+        "file": "src/transform.py",
+        "code": "matches_df = pd.DataFrame(transformed_matches)",
+        "lines": 2,
+        "what": "The flat records become a pandas DataFrame for cleaning.",
+        "why": "Removing duplicates, trimming text and sorting take one line each.",
+        "option": "Plain Python loops, or NumPy arrays.",
+        "why_not": "Loops need more code. NumPy suits one type of number, but this table has text, dates and numbers.",
+        "slide": "",
+    },
+    {
+        "part": "2. Transform with pandas",
+        "used": "match.get(\"home\")",
+        "other": "match[\"home\"]",
+        "file": "src/transform.py",
+        "code": "home = match.get(\"home\") or {}",
+        "lines": 2,
+        "what": "`.get()` with `or {}` reads the nested parts.",
+        "why": "If a part is missing or empty, the code continues with an empty dictionary.",
+        "option": "`match[\"home\"]`.",
+        "why_not": "It raises KeyError when the key is missing, so one bad match would stop the run.",
+        "slide": "",
+    },
+    {
+        "part": "2. Transform with pandas",
+        "used": "drop_duplicates on match_id",
+        "other": "comparing the whole row",
+        "file": "src/transform.py",
+        "code": "drop_duplicates(subset=\"match_id\")",
+        "lines": 1,
+        "what": "`drop_duplicates(subset=\"match_id\")` keeps one row per match.",
+        "why": "The ID is unique for each match, so the same ID means the same match.",
+        "option": "`drop_duplicates()` with no subset.",
+        "why_not": "It only removes rows where every column is equal. The same match with a small change would stay twice.",
+        "slide": "",
+    },
+    {
+        "part": "2. Transform with pandas",
+        "used": "keeping missing values",
+        "other": "fillna or dropna",
+        "file": "src/transform.py",
+        "code": "matches_df.astype(object).where",
+        "lines": 1,
+        "what": "Missing values stay empty and are changed from NaN to None.",
+        "why": "They have a meaning: no winner means the match was abandoned. Pydantic accepts None for optional fields.",
+        "option": "`fillna(0)` or `dropna()`.",
+        "why_not": "A score of 0 would be false and would lower the averages. Dropping rows would lose real matches.",
+        "slide": "",
+    },
+    {
+        "part": "2. Transform with pandas",
+        "used": "str.strip()",
+        "other": "leaving the text as it is",
+        "file": "src/transform.py",
+        "code": "for column in [\"home_team\"",
+        "lines": 2,
+        "what": "`str.strip()` removes extra spaces around team names.",
+        "why": "`Karachi Kings` and `Karachi Kings ` must count as one team.",
+        "option": "Using the names without cleaning.",
+        "why_not": "groupby would treat them as two teams and the win count would be wrong.",
+        "slide": "",
+    },
+    {
+        "part": "2. Transform with pandas",
+        "used": "innings scores for the winner",
+        "other": "total scores",
+        "file": "src/transform.py",
+        "code": "if home_innings[0] > away_innings[0]:",
+        "lines": 4,
+        "what": "`find_winner` compares the main innings, and then the super over if they are equal.",
+        "why": "A super over is a tie breaker. Its runs are not part of the team score.",
+        "option": "Comparing total runs only.",
+        "why_not": "A tied match would have no correct winner.",
+        "slide": "",
+    },
+    {
+        "part": "3. Validate with Pydantic",
+        "used": "Pydantic BaseModel",
+        "other": "a dataclass",
+        "file": "src/validate.py",
+        "code": "class BattingPerformance(BaseModel)",
+        "lines": 8,
+        "what": "Each kind of record has a Pydantic `BaseModel`.",
+        "why": "The data comes from outside. Pydantic checks and converts types while the program runs.",
+        "option": "A `@dataclass`.",
+        "why_not": "A dataclass does not check types. It would store `runs=\"abc\"` without any error.",
+        "slide": "Dataclasses and Pydantic, slides 27, 28 and 31",
+    },
+    {
+        "part": "3. Validate with Pydantic",
+        "used": "BaseModel",
+        "other": "TypedDict",
+        "file": "src/validate.py",
+        "code": "class CricketMatch(BaseModel)",
+        "lines": 5,
+        "what": "`BaseModel` checks every match.",
+        "why": "We need a real check when the pipeline runs.",
+        "option": "`TypedDict` type hints.",
+        "why_not": "Hints are only checked by tools like mypy. Python ignores them while running.",
+        "slide": "Dataclasses and Pydantic, slides 14 and 15",
+    },
+    {
+        "part": "3. Validate with Pydantic",
+        "used": "Field(ge=0, le=10)",
+        "other": "field_validator",
+        "file": "src/validate.py",
+        "code": "wickets: int = Field(ge=0, le=10)",
+        "lines": 1,
+        "what": "`Field` sets the limits, for example 0 to 10 wickets.",
+        "why": "A simple range needs only one short line.",
+        "option": "`@field_validator` with our own function.",
+        "why_not": "It is for special rules that Field cannot express. For a range it is extra code.",
+        "slide": "Dataclasses and Pydantic, slide 22",
+    },
+    {
+        "part": "3. Validate with Pydantic",
+        "used": "try inside the loop",
+        "other": "try around the loop",
+        "file": "src/validate.py",
+        "code": "for record in records:",
+        "lines": 8,
+        "what": "`try` and `except ValidationError` are inside the loop.",
+        "why": "Only the bad record is skipped, and the rest continue.",
+        "option": "One `try` around the whole loop.",
+        "why_not": "The first bad record would end the loop and lose all records after it.",
+        "slide": "Dataclasses and Pydantic, slide 20",
+    },
+    {
+        "part": "3. Validate with Pydantic",
+        "used": "int | None",
+        "other": "a required int",
+        "file": "src/validate.py",
+        "code": "home_score: int | None",
+        "lines": 2,
+        "what": "Scores and winner can be empty: `int | None`.",
+        "why": "In an abandoned match a team may not bat, so it has no score.",
+        "option": "A required `int`.",
+        "why_not": "Abandoned matches would be rejected, although they are real.",
+        "slide": "Dataclasses and Pydantic, slide 14",
+    },
+    {
+        "part": "3. Validate with Pydantic",
+        "used": "lax mode",
+        "other": "strict mode",
+        "file": "src/validate.py",
+        "code": "model_config = ConfigDict(extra=\"ignore\")",
+        "lines": 1,
+        "what": "The default lax mode, and `extra=\"ignore\"` for fields we do not need.",
+        "why": "Safe values like `\"42\"` become 42, and a new API field does not break the pipeline.",
+        "option": "`ConfigDict(strict=True)`.",
+        "why_not": "Strict mode would reject a correct number only because it came as text.",
+        "slide": "Dataclasses and Pydantic, slide 23",
+    },
+    {
+        "part": "3. Validate with Pydantic",
+        "used": "validating after cleaning",
+        "other": "validating before cleaning",
+        "file": "src/main.py",
+        "code": "# Step 2: Transform match data",
+        "lines": 5,
+        "what": "Records are cleaned first and validated after that.",
+        "why": "The model checks the exact rows that will be saved.",
+        "option": "Validating the raw API data.",
+        "why_not": "Raw data is nested and has different names, so the checks would not cover the final table.",
+        "slide": "",
+    },
+    {
+        "part": "4. Load to CSV",
+        "used": "CSV",
+        "other": "JSON",
+        "file": "src/load.py",
+        "code": "csv_path = processed_folder",
+        "lines": 6,
+        "what": "The clean tables are saved as CSV.",
+        "why": "Each table is flat. CSV opens in Excel and loads with one `read_csv`.",
+        "option": "Saving them as JSON.",
+        "why_not": "JSON repeats every column name in every row, so the file is larger and harder to read as a table.",
+        "slide": "",
+    },
+    {
+        "part": "4. Load to CSV",
+        "used": "index=False",
+        "other": "the default index",
+        "file": "src/load.py",
+        "code": "index=False",
+        "lines": 1,
+        "what": "`to_csv(..., index=False)`.",
+        "why": "The pandas row number is not part of our data.",
+        "option": "Leaving the default, `index=True`.",
+        "why_not": "The file would get an extra column without a name, seen as `Unnamed: 0` after reloading.",
+        "slide": "",
+    },
+    {
+        "part": "4. Load to CSV",
+        "used": "writing a new file",
+        "other": "mode=\"a\" to append",
+        "file": "src/load.py",
+        "code": "matches_df.to_csv(",
+        "lines": 4,
+        "what": "`to_csv` replaces the file on every run.",
+        "why": "A second run gives the same rows, not double.",
+        "option": "`mode=\"a\"`, which adds to the end of the file.",
+        "why_not": "Every run would add the same matches again.",
+        "slide": "",
+    },
+    {
+        "part": "4. Load to CSV",
+        "used": "three columns as the key",
+        "other": "match_id only",
+        "file": "src/load.py",
+        "code": "batting_df = batting_df.drop_duplicates(",
+        "lines": 3,
+        "what": "Player rows are unique by `match_id`, `innings_number` and `player_id`.",
+        "why": "One match has many players, and a player can bat again in a super over.",
+        "option": "`subset=\"match_id\"`.",
+        "why_not": "It would keep only one player per match and delete the rest.",
+        "slide": "",
+    },
+    {
+        "part": "4. Load to CSV",
+        "used": "convert_dtypes()",
+        "other": "the default types",
+        "file": "src/load.py",
+        "code": "convert_dtypes()",
+        "lines": 1,
+        "what": "`convert_dtypes()` picks better column types.",
+        "why": "Scores stay whole numbers even when some are missing.",
+        "option": "Leaving the types as they are.",
+        "why_not": "pandas can turn a whole number column with gaps into decimals, so 129 becomes 129.0.",
+        "slide": "",
+    },
+    {
+        "part": "5. Structured EDA",
+        "used": "groupby and agg",
+        "other": "a Python loop",
+        "file": "notebooks/cricket_eda.ipynb",
+        "code": "batters = batting.groupby(\"player_id\").agg(",
+        "lines": 8,
+        "what": "`groupby(\"player_id\").agg(...)` adds up every innings of a player.",
+        "why": "One statement gives runs, balls, fours and sixes for all players.",
+        "option": "A loop with a dictionary of totals.",
+        "why_not": "It is longer, slower and easier to get wrong.",
+        "slide": "Data Analysis with pandas, slides 42 and 43",
+    },
+    {
+        "part": "5. Structured EDA",
+        "used": "player_id",
+        "other": "player_name",
+        "file": "notebooks/cricket_eda.ipynb",
+        "code": "ids_per_name = bowling.groupby",
+        "lines": 2,
+        "what": "Players are grouped by `player_id`.",
+        "why": "Some names belong to two different players.",
+        "option": "Grouping by `player_name`.",
+        "why_not": "It would add two players together, for example Mohammad Irfan.",
+        "slide": "",
+    },
+    {
+        "part": "5. Structured EDA",
+        "used": "merge",
+        "other": "concat",
+        "file": "notebooks/cricket_eda.ipynb",
+        "code": "batting_with_season = batting.merge",
+        "lines": 2,
+        "what": "`merge` on `match_id` brings the season into the batting table.",
+        "why": "The season is in the matches table, and both tables share `match_id`.",
+        "option": "`pd.concat`.",
+        "why_not": "concat stacks tables. It does not match rows by a key.",
+        "slide": "Data Analysis with pandas, slides 46 to 48",
+    },
+    {
+        "part": "5. Structured EDA",
+        "used": "concat for team scores",
+        "other": "merge",
+        "file": "notebooks/cricket_eda.ipynb",
+        "code": "scores = pd.concat([",
+        "lines": 4,
+        "what": "`pd.concat` puts home and away scores in one column.",
+        "why": "Both parts have the same columns, so one goes under the other.",
+        "option": "`merge`.",
+        "why_not": "There is no key to match here. We only need one long list of scores.",
+        "slide": "Data Analysis with pandas, slide 46",
+    },
+    {
+        "part": "5. Structured EDA",
+        "used": "a histogram for scores",
+        "other": "a bar chart",
+        "file": "notebooks/cricket_eda.ipynb",
+        "code": "axes[0].hist(",
+        "lines": 1,
+        "what": "A histogram shows how team scores are spread.",
+        "why": "Scores are numbers with many values, so they are counted in ranges.",
+        "option": "A bar chart.",
+        "why_not": "A bar chart is for categories. Every score would need its own bar.",
+        "slide": "Data Analysis with pandas, slide 59",
+    },
+    {
+        "part": "5. Structured EDA",
+        "used": "a line for seasons",
+        "other": "a bar chart",
+        "file": "notebooks/cricket_eda.ipynb",
+        "code": "scores.groupby(\"season\")[\"score\"].mean().plot",
+        "lines": 1,
+        "what": "A line shows the average score of each season.",
+        "why": "Seasons follow time, and a line makes the trend clear.",
+        "option": "A bar chart.",
+        "why_not": "It would also work, but the change over time is easier to see on a line.",
+        "slide": "Data Analysis with pandas, slide 59",
+    },
+    {
+        "part": "5. Structured EDA",
+        "used": "bars for teams and players",
+        "other": "a line",
+        "file": "notebooks/cricket_eda.ipynb",
+        "code": "top_run_scorers.set_index",
+        "lines": 1,
+        "what": "Bars compare the top players.",
+        "why": "Players are separate groups, and bars compare groups.",
+        "option": "A line plot.",
+        "why_not": "A line suggests an order between players that does not exist.",
+        "slide": "Data Analysis with pandas, slide 59",
+    },
+    {
+        "part": "5. Structured EDA",
+        "used": "total runs / total balls",
+        "other": "the mean of strike rates",
+        "file": "notebooks/cricket_eda.ipynb",
+        "code": "batters[\"strike_rate\"] =",
+        "lines": 1,
+        "what": "Strike rate is total runs divided by total balls, times 100.",
+        "why": "Every ball counts the same.",
+        "option": "Averaging the strike rate of each innings.",
+        "why_not": "A 2-ball innings would count as much as a 60-ball innings.",
+        "slide": "",
+    },
+    {
+        "part": "5. Structured EDA",
+        "used": "a minimum of 300 balls",
+        "other": "all batters",
+        "file": "notebooks/cricket_eda.ipynb",
+        "code": "regular_batters = batters",
+        "lines": 2,
+        "what": "Only batters with 300 or more balls are ranked by strike rate.",
+        "why": "It leaves enough balls for a fair number.",
+        "option": "Ranking every batter.",
+        "why_not": "A player with one six from one ball would be first with 600.",
+        "slide": "",
+    },
+]
+
+
+def get_code(file_name, text, count):
+    """Return the first line number and a few lines of a project file, starting at text."""
+
+    content = (PROJECT_FOLDER / file_name).read_text(encoding="utf-8")
+
+    # A notebook is JSON, so join the code of its cells first
+    if file_name.endswith(".ipynb"):
+        cells = json.loads(content)["cells"]
+        content = "\n".join(
+            "".join(cell["source"]) for cell in cells if cell["cell_type"] == "code"
+        )
+
+    lines = content.splitlines()
+    start = next(i for i, line in enumerate(lines) if text in line)
+
+    return start + 1, dedent("\n".join(lines[start:start + count]))
+
+
+def show_choices():
+
+    parts = list(dict.fromkeys(choice["part"] for choice in CHOICES))
+
+    left, right = st.columns([2, 1], vertical_alignment="bottom")
+    part = left.selectbox("Rubric part", parts)
+    practice = right.toggle("Practice mode: hide the answers")
+
+    st.write("What did you use, why, and why not the other option?")
+
+    for choice in CHOICES:
+
+        if choice["part"] != part:
+            continue
+
+        with st.expander(f"{choice['used']}, not {choice['other']}"):
+
+            line, code = get_code(choice["file"], choice["code"], choice["lines"])
+            place = choice["file"]
+
+            if not place.endswith(".ipynb"):
+                place += f", line {line}"
+
+            st.caption(place)
+            st.code(code, language="python", wrap_lines=True)
+
+            if practice:
+                st.write("Explain it in your own words, then turn practice mode off.")
+                continue
+
+            st.markdown(f"**What we used:** {choice['what']}")
+            st.markdown(f"**Why:** {choice['why']}")
+            st.markdown(f"**Other option:** {choice['option']}")
+            st.markdown(f"**Why not:** {choice['why_not']}")
+
+            if choice["slide"]:
+                st.caption(f"Lecture slides: {choice['slide']}")

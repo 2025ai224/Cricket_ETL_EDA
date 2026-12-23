@@ -13,6 +13,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from viva_page import show_viva_page
+
 
 # ============================================================
 # 1. PAGE SETTINGS
@@ -699,7 +701,7 @@ def scatter_chart(data, x, y, size, label, x_title, y_title, colours, height=360
 # 6. WELCOME PAGE AND TOP MENU
 # ============================================================
 
-MENU = ["Home", "Overview", "Teams", "Matches", "Players", "About"]
+MENU = ["Home", "Overview", "Teams", "Matches", "Players", "Viva", "About"]
 
 # session_state remembers the student and the page after every click
 state = st.session_state
@@ -756,7 +758,7 @@ def show_welcome():
 
 def show_top_bar():
     with st.container(key="nav"):
-        columns = st.columns([3.6, 0.9, 1.1, 0.95, 1.05, 1, 0.9], vertical_alignment="center")
+        columns = st.columns([3.3, 0.88, 1.1, 0.92, 1.05, 0.98, 0.8, 0.88], vertical_alignment="center")
         columns[0].html('<div class="brand"><i></i><b>PSL Analytics</b>'
                         '<small>Cricket Dashboard</small></div>')
         for column, name in zip(columns[1:], MENU):
@@ -798,7 +800,7 @@ def season_label(season):
 page = {"Teams": "Team Profiles"}.get(state.menu, state.menu)
 selected_season = "All seasons"
 
-if state.menu not in ["Home", "About"]:
+if state.menu not in ["Home", "Viva", "About"]:
     left, right = st.columns([3, 1], vertical_alignment="bottom")
 
     two_pages = {
@@ -1694,6 +1696,9 @@ elif page == "Bowling Analysis":
 # ============================================================
 # 16. ABOUT
 # ============================================================
+
+elif page == "Viva":
+    show_viva_page()
 
 elif page == "About":
     section_title("What this project does")

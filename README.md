@@ -41,6 +41,8 @@ Cricket_ETL_EDA/
 │   ├── load.py               L: save to CSV                        (pandas)
 │   ├── show_rejected.py      shows how bad records are rejected
 │   ├── main.py               runs transform → validate → load
+│   ├── viva_choices.py       what we used, why, and why not another option
+│   ├── viva_page.py          dashboard page with code and live demos
 │   ├── app.py                Streamlit dashboard                   (streamlit, altair)
 │   └── style.css             dashboard design
 ├── data/
