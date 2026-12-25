@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from transform import transform_matches
 from validate import BattingPerformance, BowlingPerformance, CricketMatch
 from viva_choices import show_choices
+from viva_class import show_class_questions
 
 
 PROJECT_FOLDER = Path(__file__).resolve().parent.parent
@@ -406,9 +407,9 @@ def show_viva_page():
 
     tabs = st.tabs([
         "1. Extract", "2. Transform", "3. Validate",
-        "4. Load to CSV", "5. EDA", "What, why, why not", "Questions"
+        "4. Load to CSV", "5. EDA", "Class questions", "What, why, why not", "Questions"
     ])
-    pages = [show_extract, show_transform, show_validate, show_load, show_eda, show_choices, show_questions]
+    pages = [show_extract, show_transform, show_validate, show_load, show_eda, show_class_questions, show_choices, show_questions]
 
     for tab, page in zip(tabs, pages):
         with tab:
