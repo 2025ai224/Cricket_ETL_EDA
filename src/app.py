@@ -48,11 +48,11 @@ STUDENTS = {
 }
 
 # Chart colours. The page colours are at the top of src/style.css.
-TURF = "#e2495c"          # cricket ball red
-FLOODLIGHT = "#f0d3a0"    # bat willow
-INK = "#f7ebe4"
-MUTED = "#bd9f9c"
-GRID = "#3d2229"
+TURF = "#ffb627"          # LED amber
+FLOODLIGHT = "#ffffff"
+INK = "#ffffff"
+MUTED = "#d3e0ee"
+GRID = "#4a6583"
 
 # Used only when player names can't tell us which side batted in an innings
 HOME_BATTING_INNINGS_FALLBACK = 1
@@ -82,6 +82,12 @@ def load_css():
         )
     else:
         css_code = css_code.replace('url("__PSL_HERO_IMAGE__")', "none")
+
+    # The stadium behind the page, and the digits of the LED boards
+    stadium = base64.b64encode((SRC_FOLDER / "stadium.svg").read_bytes()).decode()
+    led_font = base64.b64encode((SRC_FOLDER / "led_font.woff2").read_bytes()).decode()
+    css_code = css_code.replace("__STADIUM__", f"data:image/svg+xml;base64,{stadium}")
+    css_code = css_code.replace("__LED_FONT__", led_font)
 
     st.markdown(f"<style>{css_code}</style>", unsafe_allow_html=True)
 
@@ -722,29 +728,17 @@ def choose_student(name):
 
 def show_welcome():
     names = "".join(f"<span>{name}</span>" for name in STUDENTS)
-    typing = f"> loading {len(matches)} matches, ball by ball..."
-
-    # Small floating dots: left %, top px, size px, colour
-    dots = [
-        (4, 215, 6, "#c8344a"), (22, 190, 7, "#a9824d"), (35, 240, 9, "#c8344a"),
-        (64, 285, 8, "#f0d3a0"), (73, 262, 11, "#c8344a"), (81, 90, 7, "#7d3644"),
-        (92, 135, 9, "#a9824d"), (97, 430, 6, "#f0d3a0"), (8, 520, 8, "#7d3644"),
-    ]
-    dots_html = "".join(
-        f'<div class="float-dot" style="left:{x}%;top:{y}px;width:{size}px;height:{size}px;'
-        f'background:{colour};animation-delay:-{y / 60:.1f}s"></div>'
-        for x, y, size, colour in dots
-    )
+    typing = f"loading {len(matches)} matches, ball by ball..."
 
     show_html(
-        f'<div class="welcome">{dots_html}'
-        '<div class="logo"><div class="ring outer"></div><div class="ring inner"></div>'
+        '<div class="welcome">'
+        '<div class="logo"><div class="logo-shadow"></div>'
         '<div class="logo-ball"><span>PSL</span></div></div>'
-        '<div class="chip">ETL + EDA PROJECT</div>'
+        '<div class="chip">ETL + EDA project</div>'
         '<div class="welcome-to">Welcome to</div>'
-        '<div class="big-name">PSL <span>Analytics</span></div>'
+        '<div class="big-name">PSL Analytics</div>'
         '<div class="tagline">Pakistan Super League Cricket Dashboard</div>'
-        f'<div class="typing" style="--letters:{len(typing)}">{esc(typing)}</div>'
+        f'<div class="typing">{esc(typing)}</div>'
         f'<div class="names">{names}</div></div>'
     )
 
@@ -766,9 +760,9 @@ def show_top_bar():
                           on_click=open_menu, args=[name], **FULL_WIDTH)
 
     left, right = st.columns([3.2, 1], vertical_alignment="center")
-    left.html('<div class="viva"><i></i><em>VIVA IN PROGRESS</em>'
+    left.html('<div class="viva"><i></i><em>Viva in progress</em>'
               f'<b>{state.student}</b><small>{STUDENTS[state.student]}</small></div>')
-    right.button("Switch student", type="primary", on_click=choose_student, args=[None], **FULL_WIDTH)
+    right.button("Switch student", on_click=choose_student, args=[None], **FULL_WIDTH)
     show_html('<div class="line"></div>')
 
 
@@ -907,17 +901,9 @@ if page == "Home":
         f'Updated to {format_date(latest["match_date"].iloc[0])}' if not latest.empty else "No matches yet"
     )
 
-    # Stadium stands, flashing crowd, floodlight beams, a cricket ball and a bat (decoration only)
-    hero_effects = (
-        '<div class="hero-fx" aria-hidden="true">'
-        '<span class="stadium"></span><span class="crowd"></span>'
-        '<span class="beam beam-1"></span><span class="beam beam-2"></span>'
-        '<span class="ball"></span><span class="bat"></span></div>'
-    )
-
     show_html(
-        f'<div class="hero">{hero_effects}<div class="hero-text">'
-        '<div class="chip">BY BYTEBUDDIES</div>'
+        '<div class="hero"><div class="hero-text">'
+        '<div class="chip">by ByteBuddies</div>'
         f'<div class="hero-kicker"><span class="live-dot"></span>{season_text}</div>'
         '<h1>PSL Cricket Analytics</h1>'
         '<p>Results, scorecards and player numbers from every match in your dataset.</p>'
@@ -953,13 +939,13 @@ if page == "Home":
 
     show_html(
         '<div class="cards">'
-        f'<div class="card"><em>DATASET</em><b>{total_matches:,}</b>'
+        f'<div class="card"><em>Dataset</em><b>{total_matches:,}</b>'
         f'<span>Matches from {min(season_options)} to {max(season_options)}</span></div>'
-        f'<div class="card"><em>BATTING</em><b>{len(batting):,}</b>'
+        f'<div class="card"><em>Batting</em><b>{len(batting):,}</b>'
         f'<span>Records of {batting["player_key"].nunique():,} batters</span></div>'
-        f'<div class="card"><em>BOWLING</em><b>{len(bowling):,}</b>'
+        f'<div class="card"><em>Bowling</em><b>{len(bowling):,}</b>'
         f'<span>Records of {bowling["player_key"].nunique():,} bowlers</span></div>'
-        '<div class="card"><em>VALIDATION</em><b>Pydantic</b>'
+        '<div class="card"><em>Validation</em><b class="word">Pydantic</b>'
         '<span>Checks every record before it is saved</span></div></div>'
     )
 
@@ -1698,57 +1684,60 @@ elif page == "Bowling Analysis":
 # ============================================================
 
 elif page == "Viva":
-    show_viva_page()
+    with st.container(key="sheet"):
+        show_viva_page()
 
 elif page == "About":
-    section_title("What this project does")
-    st.write("It collects Pakistan Super League data from an API, cleans and checks it, "
-             "saves it, and then shows what the numbers say.")
+    # One sheet of glass under the whole page
+    with st.container(key="sheet"):
+        section_title("What this project does")
+        st.write("It collects Pakistan Super League data from an API, cleans and checks it, "
+                 "saves it, and then shows what the numbers say.")
 
-    section_title("How the pipeline works", "Extract, transform and validate, then load.")
-    st.dataframe(pd.DataFrame({
-        "Step": ["Extract", "Extract", "Transform", "Transform", "Validate", "Load", "Explore"],
-        "What happens": [
-            "Get every finished match from the API",
-            "Get the scorecard of each match",
-            "Flatten and clean the match data",
-            "Split scorecards into batting and bowling",
-            "Check every record and reject bad ones",
-            "Remove duplicates and save to CSV files",
-            "Answer questions with tables and charts",
-        ],
-        "File": [
-            "src/extract.py", "src/player_extract.py", "src/transform.py",
-            "src/player_transform.py", "src/validate.py", "src/load.py",
-            "notebooks/cricket_eda.ipynb",
-        ],
-    }), **FULL_WIDTH, hide_index=True)
+        section_title("How the pipeline works", "Extract, transform and validate, then load.")
+        st.dataframe(pd.DataFrame({
+            "Step": ["Extract", "Extract", "Transform", "Transform", "Validate", "Load", "Explore"],
+            "What happens": [
+                "Get every finished match from the API",
+                "Get the scorecard of each match",
+                "Flatten and clean the match data",
+                "Split scorecards into batting and bowling",
+                "Check every record and reject bad ones",
+                "Remove duplicates and save to CSV files",
+                "Answer questions with tables and charts",
+            ],
+            "File": [
+                "src/extract.py", "src/player_extract.py", "src/transform.py",
+                "src/player_transform.py", "src/validate.py", "src/load.py",
+                "notebooks/cricket_eda.ipynb",
+            ],
+        }), **FULL_WIDTH, hide_index=True)
 
-    section_title("Saved data", "The files this dashboard reads.")
-    file_rows = []
-    for file_name, table in tables.items():
-        size = (DATA_FOLDER / file_name).stat().st_size / 1024
-        file_rows.append({
-            "File": f"data/processed/{file_name}",
-            "Rows": f"{len(table):,}",
-            "Columns": len(read_csv_file(str(DATA_FOLDER / file_name),
-                                         (DATA_FOLDER / file_name).stat().st_mtime).columns),
-            "Size": f"{size:,.0f} KB",
-        })
-    st.dataframe(pd.DataFrame(file_rows), **FULL_WIDTH, hide_index=True)
+        section_title("Saved data", "The files this dashboard reads.")
+        file_rows = []
+        for file_name, table in tables.items():
+            size = (DATA_FOLDER / file_name).stat().st_size / 1024
+            file_rows.append({
+                "File": f"data/processed/{file_name}",
+                "Rows": f"{len(table):,}",
+                "Columns": len(read_csv_file(str(DATA_FOLDER / file_name),
+                                             (DATA_FOLDER / file_name).stat().st_mtime).columns),
+                "Size": f"{size:,.0f} KB",
+            })
+        st.dataframe(pd.DataFrame(file_rows), **FULL_WIDTH, hide_index=True)
 
-    section_title("Good to know about the data")
-    st.markdown(
-        "- **Winner** comes from the innings scores. A super over decides a tied match.\n"
-        "- An empty **dismissal** means the batter was not out.\n"
-        "- Players are counted by **player ID**, because two players can share a name.\n"
-        "- **3.4 overs** means 3 overs and 4 balls, so 22 balls."
-    )
+        section_title("Good to know about the data")
+        st.markdown(
+            "- **Winner** comes from the innings scores. A super over decides a tied match.\n"
+            "- An empty **dismissal** means the batter was not out.\n"
+            "- Players are counted by **player ID**, because two players can share a name.\n"
+            "- **3.4 overs** means 3 overs and 4 balls, so 22 balls."
+        )
 
-    section_title("Group members")
-    st.dataframe(pd.DataFrame({
-        "Name": list(STUDENTS), "Registration number": list(STUDENTS.values()),
-    }), **FULL_WIDTH, hide_index=True)
+        section_title("Group members")
+        st.dataframe(pd.DataFrame({
+            "Name": list(STUDENTS), "Registration number": list(STUDENTS.values()),
+        }), **FULL_WIDTH, hide_index=True)
 
 
 # ============================================================
