@@ -106,3 +106,4 @@ if __name__ == "__main__":
         extract_player_scorecards(matches)
     else:
         print("No matches available for scorecard extraction.")
+
