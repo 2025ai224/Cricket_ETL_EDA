@@ -43,6 +43,7 @@ Cricket_ETL_EDA/
 │   ├── main.py               runs transform → validate → load
 │   ├── viva_choices.py       what we used, why, and why not another option
 │   ├── viva_page.py          dashboard page with code and live demos
+│   ├── viva_class.py         class questions for the viva page
 │   ├── app.py                Streamlit dashboard                   (streamlit, altair)
 │   └── style.css             dashboard design
 ├── data/
