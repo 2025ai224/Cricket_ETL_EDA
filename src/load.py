@@ -76,3 +76,5 @@ def load_player_performance(batting_records, bowling_records):
 
     print(f"Batting records loaded: {len(batting_df)}")
     print(f"Bowling records loaded: {len(bowling_df)}")
+
+
